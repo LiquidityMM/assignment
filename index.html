@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>진짜 편한 가계부 📱 Smart Pocket Ledger</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js CDN (Loaded in user code) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- 배경 데코 요소 -->
+        <div class="bg-glow bg-glow-1"></div>
+        <div class="bg-glow bg-glow-2"></div>
+
+        <div class="app-container">
+            <!-- 상단 헤더 & 컨트롤바 -->
+            <header>
+                <div class="logo-area">
+                    <span class="logo-icon"><i class="fa-solid fa-wallet"></i></span>
+                    <div class="logo-text">
+                        <h1>진짜 편한 가계부</h1>
+                        <p class="subtitle">Smart Pocket Ledger</p>
+                    </div>
+                </div>
+                
+                <div class="header-actions">
+                    <div class="date-today" id="live-date">2026. 05. 21 (목)</div>
+                    <button class="theme-toggle-btn" id="theme-toggle" onclick="toggleTheme()" aria-label="테마 변경">
+                        <i class="fa-solid fa-sun icon-light"></i>
+                        <i class="fa-solid fa-moon icon-dark"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- 요약 대시보드 카드 영역 -->
+            <section class="dashboard-section">
+                <!-- 한 줄 재정 상태 카드 -->
+                <div class="dash-grid">
+                    <div class="dash-card balance-card">
+                        <div class="card-inner">
+                            <span class="card-icon"><i class="fa-solid fa-scale-balanced"></i></span>
+                            <div class="card-info">
+                                <h3>이번 달 현재 잔액</h3>
+                                <p class="amount" id="dash-balance">0원</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="dash-card income-card">
+                        <div class="card-inner">
+                            <span class="card-icon"><i class="fa-solid fa-arrow-trend-up"></i></span>
+                            <div class="card-info">
+                                <h3>총 수입</h3>
+                                <p class="amount" id="dash-income">0원</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="dash-card expense-card">
+                        <div class="card-inner">
+                            <span class="card-icon"><i class="fa-solid fa-arrow-trend-down"></i></span>
+                            <div class="card-info">
+                                <h3>총 지출</h3>
+                                <p class="amount" id="dash-expense">0원</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="dash-card investment-card">
+                        <div class="card-inner">
+                            <span class="card-icon"><i class="fa-solid fa-chart-line"></i></span>
+                            <div class="card-info">
+                                <h3>총 투자금</h3>
+                                <p class="amount" id="dash-investment">0원</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 실시간 한 달 예산 게이지 -->
+                <div class="budget-tracker-card card">
+                    <div class="budget-header">
+                        <div class="budget-title">
+                            <span><i class="fa-solid fa-bullseye"></i> 한 달 지출 예산</span>
+                            <strong id="budget-amount-display">0원</strong>
+                        </div>
+                        <button class="btn-text-edit" onclick="openBudgetModal()">
+                            <i class="fa-solid fa-pen-to-square"></i> 예산 수정
+                        </button>
+                    </div>
+                    <div class="budget-progress-container">
+                        <div class="progress-track">
+                            <div class="progress-bar" id="budget-progress-bar" style="width: 0%;"></div>
+                        </div>
+                        <div class="budget-footer-stats">
+                            <span id="budget-remaining-text">남은 예산: 0원</span>
+                            <span id="budget-percent-text">0% 사용</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 메인 내비게이션 탭 -->
+            <nav class="tab-nav">
+                <button class="tab-btn active" id="tab-btn-register" onclick="switchTab('register')">
+                    <i class="fa-solid fa-circle-plus"></i> 내역 등록
+                </button>
+                <button class="tab-btn" id="tab-btn-list" onclick="switchTab('list')">
+                    <i class="fa-solid fa-list-ul"></i> 전체 내역
+                </button>
+                <button class="tab-btn" id="tab-btn-calendar" onclick="switchTab('calendar')">
+                    <i class="fa-solid fa-calendar-days"></i> 달력 보기
+                </button>
+                <button class="tab-btn" id="tab-btn-chart" onclick="switchTab('chart')">
+                    <i class="fa-solid fa-chart-pie"></i> 통계 분석
+                </button>
+                <button class="tab-btn" id="tab-btn-loan" onclick="switchTab('loan')">
+                    <i class="fa-solid fa-hand-holding-dollar"></i> 대출 관리
+                </button>
+                <button class="tab-btn" id="tab-btn-invest-manage" onclick="switchTab('invest-manage')">
+                    <i class="fa-solid fa-seedling"></i> 투자 관리
+                </button>
+            </nav>
+
+            <!-- =================== 1. 등록 탭 =================== -->
+            <section id="register" class="tab-content active">
+                <div class="register-layout">
+                    <!-- 수입/지출 등록 폼 -->
+                    <div class="card form-card">
+                        <div class="card-header-icon">
+                            <i class="fa-solid fa-file-invoice-dollar"></i>
+                            <h2>자산 내역 기록하기</h2>
+                        </div>
+                        <form id="transaction-form" onsubmit="handleFormSubmit(event)">
+                            <!-- 유형 토글 -->
+                            <div class="form-group">
+                                <label>기록 유형</label>
+                                <div class="type-toggle">
+                                    <button type="button" id="btn-type-expense" class="type-btn selected" onclick="setType('expense')">
+                                        <i class="fa-solid fa-minus"></i> 지출 (Expense)
+                                    </button>
+                                    <button type="button" id="btn-type-income" class="type-btn" onclick="setType('income')">
+                                        <i class="fa-solid fa-plus"></i> 수입 (Income)
+                                    </button>
+                                    <button type="button" id="btn-type-invest" class="type-btn" onclick="setType('invest')">
+                                        <i class="fa-solid fa-chart-line"></i> 투자 (Investment)
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 날짜 입력 (오늘 퀵 버튼 제공) -->
+                            <div class="form-group">
+                                <label for="date">날짜</label>
+                                <div class="date-input-wrapper">
+                                    <input type="date" id="date" required>
+                                    <button type="button" class="btn-today-shortcut" onclick="setTodayDate()">오늘</button>
+                                </div>
+                            </div>
+
+                            <!-- 금액 입력 (한국어 읽기 친화적 실시간 원화 가이드) -->
+                            <div class="form-group">
+                                <label for="amount">금액 (원)</label>
+                                <div class="amount-input-wrapper">
+                                    <input type="text" id="amount" placeholder="금액 입력" required autocomplete="off">
+                                    <span class="currency-unit">₩</span>
+                                </div>
+                                <span class="amount-korean-helper" id="amount-korean-helper">0 원</span>
+                            </div>
+
+                            <!-- 카테고리 선택 & 커스텀 관리 -->
+                            <div class="form-group" id="category-form-group">
+                                <div class="label-with-action">
+                                    <label for="category">카테고리</label>
+                                    <button type="button" class="btn-inline-manage" onclick="openCategoryModal()">
+                                        <i class="fa-solid fa-gear"></i> 카테고리 관리
+                                    </button>
+                                </div>
+                                <select id="category" required>
+                                    <!-- JS에서 유형별로 동적으로 채워짐 -->
+                                </select>
+                            </div>
+
+                            <!-- 메모 -->
+                            <div class="form-group">
+                                <label for="memo" id="memo-label">메모 (선택)</label>
+                                <input type="text" id="memo" placeholder="구체적인 사용 내역을 적어보세요">
+                            </div>
+
+                            <button type="submit" class="btn-submit">
+                                <i class="fa-solid fa-check"></i> 저장 완료하기
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- 오른쪽 사이드 데코: 금융 팁 & 요약 가이드 -->
+                    <div class="side-tips-container">
+                        <!-- 오늘 하루 요약 간이 카드 -->
+                        <div class="card mini-summary-card">
+                            <h3>오늘의 꼬마 정산 ☕</h3>
+                            <div class="mini-summary-details">
+                                <div class="mini-stat-row">
+                                    <span>지출</span>
+                                    <strong id="mini-today-expense">0원</strong>
+                                </div>
+                                <div class="mini-stat-row">
+                                    <span>수입</span>
+                                    <strong id="mini-today-income" class="text-income">0원</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 금융 팁 / 위젯 -->
+                        <div class="card gold-quotes-card">
+                            <div class="quote-icon"><i class="fa-solid fa-quote-left"></i></div>
+                            <p class="quote-content" id="financial-quote">"소비는 감정이다. 필요한 것(Need)과 원하는 것(Want)을 아름답게 구분해 보세요."</p>
+                            <span class="quote-author">— 현명한 주머니 요정</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =================== 2. 조회 탭 =================== -->
+            <section id="list" class="tab-content">
+                <div class="card filter-card">
+                    <div class="filter-header-flex">
+                        <h2>📋 내역 조회 필터</h2>
+                        <div class="filter-controls-quick">
+                            <button class="btn-quick-filter" onclick="setQuickDateFilter('today', event)">오늘</button>
+                            <button class="btn-quick-filter" onclick="setQuickDateFilter('week', event)">이번 주</button>
+                            <button class="btn-quick-filter active" id="btn-quick-month" onclick="setQuickDateFilter('month', event)">이번 달</button>
+                            <button class="btn-quick-filter" onclick="setQuickDateFilter('all', event)">전체</button>
+                        </div>
+                    </div>
+                    
+                    <div class="filter-grid">
+                        <div class="filter-group filter-group-wide">
+                            <label>조회 기간</label>
+                            <div class="date-range">
+                                <input type="date" id="filter-start" onchange="applyFilters()">
+                                <span>~</span>
+                                <input type="date" id="filter-end" onchange="applyFilters()">
+                            </div>
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="filter-type">거래 유형</label>
+                            <select id="filter-type" onchange="applyFilters()">
+                                <option value="all">🔍 전체 보기</option>
+                                <option value="expense">💸 지출 내역만</option>
+                                <option value="income">💵 수입 내역만</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="filter-category">카테고리</label>
+                            <select id="filter-category" onchange="applyFilters()">
+                                <option value="all">🔍 전체 카테고리</option>
+                                <!-- JS에서 채워짐 -->
+                            </select>
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="filter-search">키워드 검색</label>
+                            <div class="search-input-wrapper">
+                                <input type="text" id="filter-search" placeholder="메모 내용 입력" oninput="applyFilters()">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 필터링 요약 정보창 -->
+                <div class="filter-summary-bar">
+                    <div class="summary-text" id="filter-stats-text">
+                        선택 기간 내역: 총 <strong>0</strong>건
+                    </div>
+                    <div class="summary-pills">
+                        <span class="pill pill-income">수입 합계: <strong id="filter-total-income">0원</strong></span>
+                        <span class="pill pill-expense">지출 합계: <strong id="filter-total-expense">0원</strong></span>
+                        <span class="pill pill-balance">순잔액: <strong id="filter-total-balance">0원</strong></span>
+                    </div>
+                </div>
+
+                <!-- 내역 목록 리스트 -->
+                <div class="card transaction-list-card">
+                    <div class="list-title-actions">
+                        <h3>거래 내역 흐름</h3>
+                        <div class="list-action-btns">
+                            <button class="btn-outline-action" onclick="exportCSV()"><i class="fa-solid fa-download"></i> 내보내기 (CSV)</button>
+                            <button class="btn-outline-action" onclick="triggerCSVImport()"><i class="fa-solid fa-upload"></i> 가져오기 (CSV)</button>
+                            <input type="file" id="csv-import-input" accept=".csv" style="display: none;" onchange="importCSV(event)">
+                        </div>
+                    </div>
+
+                    <div class="transaction-timeline" id="transaction-list-container">
+                        <!-- JS에서 거래일자별 그룹 렌더링 -->
+                        <!-- 예시:
+                        <div class="date-group">
+                            <div class="date-header">2026년 05월 21일 (목)</div>
+                            <div class="transaction-item">...</div>
+                        </div>
+                        -->
+                    </div>
+
+                    <!-- 검색 결과 없을 시의 엠프티 스테이트 -->
+                    <div class="empty-state-container" id="empty-state">
+                        <div class="empty-icon"><i class="fa-solid fa-receipt"></i></div>
+                        <h4>기록된 가계부 내역이 없습니다</h4>
+                        <p>해당 기간에 기록된 수입이나 지출이 존재하지 않습니다. 첫 거래 내역을 작성해 보세요!</p>
+                        <button class="btn-action-primary" onclick="switchTab('register')">가계부 작성하러 가기</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =================== 2-2. 달력 보기 탭 =================== -->
+            <section id="calendar" class="tab-content">
+                <div class="card calendar-card">
+                    <div class="calendar-header-controls">
+                        <button class="btn-cal-nav" onclick="changeMonth(-1)" aria-label="이전 달"><i class="fa-solid fa-chevron-left"></i></button>
+                        <h2 id="calendar-month-year">2026년 05월</h2>
+                        <button class="btn-cal-nav" onclick="changeMonth(1)" aria-label="다음 달"><i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                    
+                    <div class="calendar-grid-header">
+                        <span class="day-label sun">일</span>
+                        <span class="day-label">월</span>
+                        <span class="day-label">화</span>
+                        <span class="day-label">수</span>
+                        <span class="day-label">목</span>
+                        <span class="day-label">금</span>
+                        <span class="day-label sat">토</span>
+                    </div>
+                    
+                    <div class="calendar-grid" id="calendar-grid-days">
+                        <!-- JS에서 동적 생성 -->
+                    </div>
+                </div>
+
+                <!-- 선택된 날짜 상세 거래 내역 목록 -->
+                <div class="card transaction-list-card" style="margin-top: 25px;">
+                    <div class="list-title-actions">
+                        <h3 id="selected-date-title">2026년 05월 27일 (수) 내역</h3>
+                    </div>
+                    <div class="transaction-timeline" id="selected-day-transactions">
+                        <!-- JS에서 동적 렌더링 -->
+                    </div>
+                    <!-- 검색 결과 없을 시의 엠프티 스테이트 -->
+                    <div class="empty-state-container" id="selected-day-empty" style="display: flex; padding: 40px 20px;">
+                        <div class="empty-icon"><i class="fa-solid fa-mug-hot"></i></div>
+                        <h4>기록된 가계부 내역이 없습니다</h4>
+                        <p>해당 날짜에 기록된 수입이나 지출이 존재하지 않습니다. 새로운 거래를 등록해 보세요!</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =================== 3. 차트 & 통계 탭 =================== -->
+            <section id="chart" class="tab-content">
+                <!-- 통계 대시보드 리포트 카드 -->
+                <div class="stats-report-grid">
+                    <div class="card stat-report-card highlight-card">
+                        <div class="report-header">
+                            <i class="fa-solid fa-crown text-gold"></i>
+                            <h3>이번 달 최다 지출 카테고리</h3>
+                        </div>
+                        <div class="report-content">
+                            <h4 id="top-category-name">식비</h4>
+                            <p class="report-desc" id="top-category-info">이번 달에 가장 큰 금액을 소비하셨습니다.</p>
+                            <strong class="report-big-amount" id="top-category-amount">0원</strong>
+                        </div>
+                    </div>
+
+                    <div class="card stat-report-card">
+                        <div class="report-header">
+                            <i class="fa-solid fa-sack-dollar text-success"></i>
+                            <h3>수입 카테고리 top</h3>
+                        </div>
+                        <div class="report-content">
+                            <h4 id="top-income-category">월급</h4>
+                            <p class="report-desc">주요 자금 파이프라인</p>
+                            <strong class="report-big-amount" id="top-income-amount">0원</strong>
+                        </div>
+                    </div>
+
+                    <div class="card stat-report-card">
+                        <div class="report-header">
+                            <i class="fa-solid fa-shield-halved text-info"></i>
+                            <h3>남은 예산 안전율</h3>
+                        </div>
+                        <div class="report-content">
+                            <h4 id="budget-status-label">안전</h4>
+                            <p class="report-desc" id="budget-status-desc">계획적인 소비생활을 유지하고 계십니다.</p>
+                            <strong class="report-big-amount" id="budget-safety-ratio">100%</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 차트 가로 배치 그리드 -->
+                <div class="chart-layout-grid">
+                    <div class="card chart-item-card">
+                        <div class="chart-header">
+                            <h3><i class="fa-solid fa-chart-pie"></i> 카테고리별 지출 비율</h3>
+                        </div>
+                        <div class="chart-canvas-container">
+                            <canvas id="expenseDoughnutChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card chart-item-card">
+                        <div class="chart-header">
+                            <h3><i class="fa-solid fa-chart-pie"></i> 카테고리별 수입 비율</h3>
+                        </div>
+                        <div class="chart-canvas-container">
+                            <canvas id="incomeDoughnutChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card chart-item-card">
+                        <div class="chart-header">
+                            <h3><i class="fa-solid fa-chart-pie"></i> 카테고리별 투자 비율</h3>
+                        </div>
+                        <div class="chart-canvas-container">
+                            <canvas id="investmentDoughnutChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 월별 및 기간 흐름 차트 -->
+                <div class="card chart-item-card trend-chart-card">
+                    <div class="chart-header">
+                        <h3><i class="fa-solid fa-chart-column"></i> 월별 수입 및 지출 흐름</h3>
+                    </div>
+                    <div class="chart-canvas-container large-chart">
+                        <canvas id="monthlyBarChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =================== 4. 대출 관리 탭 =================== -->
+            <section id="loan" class="tab-content">
+                <!-- 대출 현황 요약 카드 영역 -->
+                <div class="stats-report-grid">
+                    <div class="card stat-report-card highlight-card">
+                        <div class="report-header">
+                            <i class="fa-solid fa-scale-unbalanced text-gold"></i>
+                            <h3>총 대출 잔액</h3>
+                        </div>
+                        <div class="report-content">
+                            <strong class="report-big-amount" id="loan-total-balance">0원</strong>
+                            <p class="report-desc" id="loan-balance-desc">남은 대출 원금 합계입니다.</p>
+                        </div>
+                    </div>
+                    <div class="card stat-report-card">
+                        <div class="report-header">
+                            <i class="fa-solid fa-landmark text-info"></i>
+                            <h3>대출 계약 총액</h3>
+                        </div>
+                        <div class="report-content">
+                            <strong class="report-big-amount" id="loan-total-principal">0원</strong>
+                            <p class="report-desc">누적 대출 계약 원금입니다.</p>
+                        </div>
+                    </div>
+                    <div class="card stat-report-card">
+                        <div class="report-header">
+                            <i class="fa-solid fa-calendar-check text-success"></i>
+                            <h3>이번 달 총 상환액</h3>
+                        </div>
+                        <div class="report-content">
+                            <strong class="report-big-amount" id="loan-monthly-repay">0원</strong>
+                            <p class="report-desc" id="loan-repay-desc">이번 달 상환한 원금 및 이자입니다.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 대출 목록 & 상환 내역 레이아웃 -->
+                <div class="register-layout">
+                    <!-- 대출 리스트 및 상품 관리 -->
+                    <div class="card form-card">
+                        <div class="list-title-actions">
+                            <div class="card-header-icon" style="margin-bottom: 0; border: none; padding: 0;">
+                                <i class="fa-solid fa-building-columns"></i>
+                                <h2>대출 계좌 목록</h2>
+                            </div>
+                            <button class="btn-action-primary" onclick="openAddLoanModal()">
+                                <i class="fa-solid fa-plus"></i> 새 대출 추가
+                            </button>
+                        </div>
+                        <div class="loan-list-container" id="loan-list-container">
+                            <!-- JS에서 대출 계좌 카드들이 동적 렌더링됨 -->
+                        </div>
+                        <!-- 대출 없을 때 엠프티 스테이트 -->
+                        <div class="empty-state-container" id="loan-empty-state" style="display: flex;">
+                            <div class="empty-icon"><i class="fa-solid fa-building-columns"></i></div>
+                            <h4>등록된 대출 정보가 없습니다</h4>
+                            <p>신용대출, 주택담보대출 등 보유 중인 대출 상품을 등록하고 상환 내역을 체계적으로 관리해 보세요.</p>
+                            <button class="btn-action-primary" onclick="openAddLoanModal()">첫 대출 추가하기</button>
+                        </div>
+                    </div>
+
+                    <!-- 상환 내역 타임라인 -->
+                    <div class="card transaction-list-card">
+                        <div class="list-title-actions">
+                            <h3>상환 내역 흐름</h3>
+                        </div>
+                        <div class="transaction-timeline" id="repayment-list-container">
+                            <!-- JS에서 상환 내역 동적 렌더링 -->
+                        </div>
+                        <!-- 상환 내역 없을 때 엠프티 스테이트 -->
+                        <div class="empty-state-container" id="repay-empty-state" style="display: flex;">
+                            <div class="empty-icon"><i class="fa-solid fa-receipt"></i></div>
+                            <h4>기록된 대출 상환 내역이 없습니다</h4>
+                            <p>등록한 대출 계좌의 원금 또는 이자 상환 내역을 기록해 보세요.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =================== 5. 투자 관리 탭 =================== -->
+            <section id="invest-manage" class="tab-content">
+                <!-- 투자 현황 요약 카드 영역 -->
+                <div class="stats-report-grid">
+                    <div class="card stat-report-card highlight-card">
+                        <div class="report-header">
+                            <i class="fa-solid fa-chart-line text-gold"></i>
+                            <h3>총 투자 자산</h3>
+                        </div>
+                        <div class="report-content">
+                            <strong class="report-big-amount" id="invest-total-balance">0원</strong>
+                            <p class="report-desc">누적 투자 원금 합계입니다.</p>
+                        </div>
+                    </div>
+                    <div class="card stat-report-card">
+                        <div class="report-header">
+                            <i class="fa-solid fa-calendar-check text-success"></i>
+                            <h3>이번 달 투자액</h3>
+                        </div>
+                        <div class="report-content">
+                            <strong class="report-big-amount" id="invest-monthly-total">0원</strong>
+                            <p class="report-desc">이번 달 신규 납입한 투자금입니다.</p>
+                        </div>
+                    </div>
+                    <div class="card stat-report-card">
+                        <div class="report-header">
+                            <i class="fa-solid fa-list-check text-info"></i>
+                            <h3>투자 보유 종목 수</h3>
+                        </div>
+                        <div class="report-content">
+                            <strong class="report-big-amount" id="invest-holdings-count">0개</strong>
+                            <p class="report-desc">현재 기록된 고유 투자 자산 수입니다.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 투자 상품 관리 및 흐름 레이아웃 -->
+                <div class="register-layout">
+                    <!-- 투자금 직접 추가 폼 -->
+                    <div class="card form-card">
+                        <div class="card-header-icon" style="margin-bottom: 20px; border: none; padding: 0;">
+                            <i class="fa-solid fa-circle-plus"></i>
+                            <h2>투자 자산 추가하기</h2>
+                        </div>
+                        <form id="tab-investment-form" onsubmit="handleTabAddInvestment(event)">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="tab-invest-date">투자 일자</label>
+                                    <input type="date" id="tab-invest-date" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="tab-invest-name">투자 종목/자산명</label>
+                                    <input type="text" id="tab-invest-name" placeholder="예: 삼성전자, S&P500" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="tab-invest-amount">투자 금액 (원)</label>
+                                <div class="amount-input-wrapper">
+                                    <input type="text" id="tab-invest-amount" placeholder="금액 입력" required autocomplete="off">
+                                    <span class="currency-unit">₩</span>
+                                </div>
+                                <span class="amount-korean-helper" id="tab-invest-amount-korean-helper">0 원</span>
+                            </div>
+                            <div class="form-group">
+                                <label for="tab-invest-memo">메모 (선택)</label>
+                                <input type="text" id="tab-invest-memo" placeholder="선택 입력">
+                            </div>
+                            <button type="submit" class="btn-submit">
+                                <i class="fa-solid fa-plus"></i> 투자 자산 등록
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- 투자금 납입 역사 흐름 -->
+                    <div class="card transaction-list-card">
+                        <div class="list-title-actions">
+                            <h3>투자금 납입 역사</h3>
+                        </div>
+                        <div class="transaction-timeline" id="tab-invest-history-list">
+                            <!-- JS에서 동적 렌더링 -->
+                        </div>
+                        <!-- 투자금 없을 때 엠프티 스테이트 -->
+                        <div class="empty-state-container" id="tab-invest-empty-state" style="display: flex;">
+                            <div class="empty-icon"><i class="fa-solid fa-seedling"></i></div>
+                            <h4>기록된 투자 정보가 없습니다</h4>
+                            <p>주식, 펀드, 가상자산 등 투자 기록을 등록하고 나의 자산 흐름을 체계적으로 관리해 보세요.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 푸터 및 전체 관리 도구 -->
+            <footer>
+                <div class="footer-brand">진짜 편한 가계부 &copy; 2026. Made with ❤️ for your perfect budgeting.</div>
+                <div class="footer-actions">
+                    <button class="btn-danger-link" onclick="confirmResetAll()"><i class="fa-solid fa-trash-can"></i> 전체 데이터 초기화</button>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- =================== 모달 창 영역 =================== -->
+    <!-- 1. 예산 설정 모달 -->
+    <div class="modal-overlay" id="budget-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2> 한 달 예산 목표액 변경</h2>
+                <button class="close-btn" onclick="closeBudgetModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-desc">매월 합리적인 소비를 위한 예산 금액을 설정해 주세요.</p>
+                <div class="form-group">
+                    <label for="budget-input">한 달 지출 예산 금액 (원)</label>
+                    <div class="amount-input-wrapper">
+                        <input type="text" id="budget-input" placeholder="예산 설정액 입력" autocomplete="off">
+                        <span class="currency-unit">₩</span>
+                    </div>
+                    <span class="amount-korean-helper" id="budget-korean-helper">0 원</span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-cancel" onclick="closeBudgetModal()">취소</button>
+                <button class="btn-save" onclick="saveBudgetAmount()">저장하기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. 카테고리 편집 모달 -->
+    <div class="modal-overlay" id="category-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>🛠️ 카테고리 관리자</h2>
+                <button class="close-btn" onclick="closeCategoryModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="category-manager-tabs">
+                    <button class="cat-tab-btn active" id="btn-cat-expense" onclick="switchCategoryManageType('expense')">지출 카테고리</button>
+                    <button class="cat-tab-btn" id="btn-cat-income" onclick="switchCategoryManageType('income')">수입 카테고리</button>
+                    <button class="cat-tab-btn" id="btn-cat-invest" onclick="switchCategoryManageType('invest')">투자 카테고리</button>
+                </div>
+
+                <!-- 새 카테고리 추가 -->
+                <div class="add-category-inline">
+                    <input type="text" id="new-category-input" placeholder="새 카테고리 이름 (예: 데이트)" maxlength="12">
+                    <button class="btn-add-category" onclick="addNewCategory()">추가</button>
+                </div>
+
+                <!-- 현재 리스트 -->
+                <div class="category-items-list" id="category-items-list">
+                    <!-- JS에서 동적 렌더링 -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-cancel" onclick="closeCategoryModal()">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 대출 등록 모달 -->
+    <div class="modal-overlay" id="loan-modal">
+        <div class="modal-card" style="max-width: 540px;">
+            <div class="modal-header">
+                <h2>🏦 새 대출 계좌 추가</h2>
+                <button class="close-btn" onclick="closeAddLoanModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="loan-form" onsubmit="handleAddLoan(event)">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="loan-name">대출 상품명</label>
+                            <input type="text" id="loan-name" placeholder="예: 신용대출" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="loan-lender">대출 기관</label>
+                            <input type="text" id="loan-lender" placeholder="예: 카카오뱅크" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="loan-type">대출 유형</label>
+                            <select id="loan-type" required>
+                                <option value="credit">💸 신용 대출</option>
+                                <option value="mortgage">🏠 주택담보 대출</option>
+                                <option value="deposit">💰 예적금 담보 대출</option>
+                                <option value="other">🔍 기타 대출</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="loan-repayment-type">상환 방식</label>
+                            <select id="loan-repayment-type" required>
+                                <option value="level-principal-interest">원리금 균등</option>
+                                <option value="level-principal">원금 균등</option>
+                                <option value="bullet">만기 일시</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="loan-principal">대출 계약 원금 (원)</label>
+                        <div class="amount-input-wrapper">
+                            <input type="text" id="loan-principal" placeholder="금액 입력" required autocomplete="off">
+                            <span class="currency-unit">₩</span>
+                        </div>
+                        <span class="amount-korean-helper" id="loan-principal-korean-helper">0 원</span>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="loan-interest-rate">연 이자율 (%)</label>
+                            <input type="number" id="loan-interest-rate" step="0.01" min="0" max="100" placeholder="예: 4.5" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="loan-term">대출 기간 (개월)</label>
+                            <input type="number" id="loan-term" min="1" placeholder="예: 24" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="loan-start-date">대출 시작일</label>
+                            <input type="date" id="loan-start-date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="loan-memo">메모 (선택)</label>
+                            <input type="text" id="loan-memo" placeholder="선택 입력">
+                        </div>
+                    </div>
+                    <div class="modal-footer" style="padding-top: 15px;">
+                        <button type="button" class="btn-cancel" onclick="closeAddLoanModal()">취소</button>
+                        <button type="submit" class="btn-save">등록하기</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+  
+      <!-- 4. 대출 상환 등록 모달 -->
+      <div class="modal-overlay" id="repay-modal">
+          <div class="modal-card">
+              <div class="modal-header">
+                  <h2>💸 대출 상환 및 납입 기록</h2>
+                  <button class="close-btn" onclick="closeRepayModal()">&times;</button>
+              </div>
+              <div class="modal-body">
+                  <form id="repay-form" onsubmit="handleRecordRepayment(event)">
+                      <input type="hidden" id="repay-loan-id">
+                      <div class="form-group">
+                          <label>상환 대상 대출</label>
+                          <input type="text" id="repay-loan-name-display" disabled style="background: rgba(255,255,255,0.02); color: var(--text-secondary);">
+                      </div>
+                      <div class="form-group">
+                          <label for="repay-date">상환 날짜</label>
+                          <input type="date" id="repay-date" required>
+                      </div>
+                      <div class="form-group">
+                          <label for="repay-principal">납부 원금 (원)</label>
+                          <div class="amount-input-wrapper">
+                              <input type="text" id="repay-principal" placeholder="원금 상환액 입력" required autocomplete="off">
+                              <span class="currency-unit">₩</span>
+                          </div>
+                          <span class="amount-korean-helper" id="repay-principal-korean-helper">0 원</span>
+                      </div>
+                      <div class="form-group">
+                          <label for="repay-interest">납부 이자 (원)</label>
+                          <div class="amount-input-wrapper">
+                              <input type="text" id="repay-interest" placeholder="이자 납부액 입력" required autocomplete="off">
+                              <span class="currency-unit">₩</span>
+                          </div>
+                          <span class="amount-korean-helper" id="repay-interest-korean-helper">0 원</span>
+                      </div>
+                      <div class="form-group">
+                          <label for="repay-type">상환 구분</label>
+                          <select id="repay-type" required>
+                              <option value="regular">📅 정기 상환</option>
+                              <option value="extra">🚀 중도 상환 (추가 상환)</option>
+                          </select>
+                      </div>
+                      <div class="form-group">
+                          <label for="repay-memo">메모 (선택)</label>
+                          <input type="text" id="repay-memo" placeholder="예: 5회차 상환, 특별 중도 상환">
+                      </div>
+                      <div class="form-group" style="flex-direction: row; align-items: center; gap: 10px; margin-top: 5px;">
+                          <input type="checkbox" id="repay-auto-log" checked style="width: auto; cursor: pointer; height: auto;">
+                          <label for="repay-auto-log" style="cursor: pointer; font-size: 0.8rem; color: var(--text-secondary);">지출 내역(가계부)에 자동으로 기록하기</label>
+                      </div>
+                      <div class="modal-footer" style="padding-top: 15px;">
+                          <button type="button" class="btn-cancel" onclick="closeRepayModal()">취소</button>
+                          <button type="submit" class="btn-save">상환 기록하기</button>
+                      </form>
+                  </div>
+              </div>
+          </div>
+          <!-- 스크립트 파일 연동 -->
+          <script src="app.js"></script>
+    </body>
+    </html>
